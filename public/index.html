@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Twitch Chat Bubbles</title>
+    <link rel="stylesheet" href="/css/bubbles.css" />
+  </head>
+  <body>
+    <!-- Newest messages stack at the bottom, like a real chat overlay. -->
+    <main id="chat-container" class="chat-container" aria-live="polite"></main>
+
+    <!-- Socket.IO is served automatically by the widget's own server. -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/widget.js"></script>
+  </body>
+</html>

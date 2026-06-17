@@ -1,0 +1,32 @@
+{
+  "name": "nodejs-dynamic-twitch-chat-bubbles-widget",
+  "version": "1.0.0",
+  "description": "A dynamic, customizable Twitch chat widget for stream overlays with role-based bubble styling.",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "keywords": [
+    "twitch",
+    "chat",
+    "overlay",
+    "obs",
+    "streamlabs",
+    "widget",
+    "stream",
+    "tmi.js"
+  ],
+  "author": "zuedev",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5",
+    "tmi.js": "^1.8.5"
+  }
+}

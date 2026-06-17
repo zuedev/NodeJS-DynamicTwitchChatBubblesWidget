@@ -1,0 +1,237 @@
+/* ==========================================================================
+   Dynamic Twitch Chat Bubbles Widget
+   Base styles + per-role bubble theming. Colors set here act as fallbacks;
+   config.json -> bubbleStyles overrides background/color/border at runtime.
+   ========================================================================== */
+
+:root {
+  --bubble-radius: 18px;
+  --bubble-gap: 10px;
+  --font-stack: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --enter-duration: 0.35s;
+  --leave-duration: 0.6s;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  /* Transparent so it composits cleanly as an OBS browser source. */
+  background: transparent;
+  overflow: hidden;
+  font-family: var(--font-stack);
+}
+
+.chat-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end; /* anchor newest messages to the bottom */
+  align-items: flex-start;
+  gap: var(--bubble-gap);
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+}
+
+/* --------------------------------------------------------------------------
+   Bubble
+   -------------------------------------------------------------------------- */
+
+.bubble {
+  --bubble-bg: #3a3a3a;
+  --bubble-fg: #ffffff;
+  max-width: 95%;
+  padding: 10px 14px;
+  border-radius: var(--bubble-radius);
+  background: var(--bubble-bg);
+  color: var(--bubble-fg);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  font-size: 18px;
+
+  /* Enter animation: start hidden + offset, then transition to .visible. */
+  opacity: 0;
+  transform: translateY(12px) scale(0.96);
+  transition:
+    opacity var(--enter-duration) ease,
+    transform var(--enter-duration) cubic-bezier(0.18, 0.89, 0.32, 1.28);
+}
+
+.bubble.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.bubble.leaving {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+  transition:
+    opacity var(--leave-duration) ease,
+    transform var(--leave-duration) ease;
+}
+
+/* When fade-out is disabled in config, remove instantly. */
+body.no-fade .bubble.leaving {
+  transition: none;
+}
+
+/* --------------------------------------------------------------------------
+   Bubble contents
+   -------------------------------------------------------------------------- */
+
+.bubble-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.bubble-header .badge {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.bubble-header .username {
+  font-weight: 700;
+  font-size: 15px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.bubble-body {
+  font-size: 18px;
+}
+
+.bubble-body .emote {
+  height: 28px;
+  vertical-align: middle;
+  margin: -2px 1px;
+}
+
+/* --------------------------------------------------------------------------
+   Per-role fallback theming (used if config.bubbleStyles is empty)
+   -------------------------------------------------------------------------- */
+
+.bubble.guest {
+  --bubble-bg: #3a3a3a;
+}
+
+.bubble.follower {
+  --bubble-bg: #1f8b4c;
+  border: 1px solid #2ecc71;
+}
+
+.bubble.subscriber {
+  background: linear-gradient(135deg, #5c25c5, #9146ff);
+  border: 1px solid #9146ff;
+  box-shadow: 0 4px 12px rgba(145, 70, 255, 0.4);
+}
+
+.bubble.vip {
+  background: linear-gradient(135deg, #e91e63, #ff5c8d);
+  border: 1px solid #ff5c8d;
+  box-shadow: 0 4px 12px rgba(233, 30, 99, 0.4);
+}
+
+.bubble.moderator {
+  --bubble-bg: #0e7a36;
+  border: 2px solid #00ff7f;
+}
+
+.bubble.broadcaster {
+  background: linear-gradient(135deg, #9146ff, #7a2ff5);
+  border: 2px solid #ffd700;
+  box-shadow: 0 4px 16px rgba(255, 215, 0, 0.45);
+}
+
+/* --------------------------------------------------------------------------
+   Custom artwork backgrounds
+   Applied (via the .has-bg class) only when the server finds a matching
+   "<role>Message.<ext>" image. The artwork supplies the frame, so the solid
+   colours, borders and shadows are cleared and the image is stretched to fill
+   the bubble. Padding maps content onto the artwork's two zones:
+     - the username sits in the top-left "nameplate"
+     - the message sits in the larger body area
+   -------------------------------------------------------------------------- */
+
+.bubble.has-bg {
+  position: relative;
+  /* Two stacked zones that track the artwork proportionally at any size:
+     row 1 = the nameplate band, row 2 = the message body. */
+  display: grid;
+  grid-template-rows: 26% auto;
+  grid-template-columns: 100%;
+  width: 100%;
+  /* Cap the width so wide browser sources keep the artwork's proportions
+     instead of stretching it across the whole screen. */
+  max-width: 440px;
+  /* Default ratio; the server overrides this inline with each image's real
+     aspect ratio so the artwork is never distorted. Content longer than the
+     ratio allows will grow the bubble taller. */
+  aspect-ratio: 16 / 5;
+  padding: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  border: none;
+  box-shadow: none;
+  color: #ffffff;
+  /* Outline keeps text legible over both light and dark artwork. */
+  text-shadow:
+    -1px -1px 0 rgba(0, 0, 0, 0.55),
+    1px -1px 0 rgba(0, 0, 0, 0.55),
+    -1px 1px 0 rgba(0, 0, 0, 0.55),
+    1px 1px 0 rgba(0, 0, 0, 0.55),
+    0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+/* Seat the username + badges on the artwork's nameplate. The pill sits in
+   the top-left of every supplied image and they all share this centre point,
+   so the header is centred on it (percentages track the stretched artwork). */
+.bubble.has-bg .bubble-header {
+  position: absolute;
+  top: 13%;
+  left: 25%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 34%;
+  margin: 0;
+  z-index: 1;
+}
+
+.bubble.has-bg .badge {
+  flex: 0 0 auto;
+}
+
+.bubble.has-bg .username {
+  color: #ffffff;
+  font-size: 14px;
+  /* Clamp long names so they stay within the nameplate. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bubble.has-bg .bubble-body {
+  grid-row: 2;
+  align-self: start;
+  /* Clear the side decorations and the bottom tail in the artwork. */
+  padding: 2% 11% 8% 16%;
+  font-size: 16px;
+}
+
+.bubble.has-bg .bubble-body .emote {
+  /* Drop the dark outline behind transparent emotes. */
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
